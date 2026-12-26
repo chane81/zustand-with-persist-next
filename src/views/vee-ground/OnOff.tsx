@@ -1,11 +1,11 @@
 'use client';
 
 import OnOff from '@/components/OnOff';
-import { store } from '@/stores/veeStore';
+import { useBoundVeeStore } from '@/stores/veeStore';
 // import { shallow } from 'zustand/shallow';
 
 const VeeOnOff = () => {
-  const { isOn, setSwitch } = store(
+  const { isOn, setSwitch } = useBoundVeeStore(
     (state) => ({
       // count: state.count,
       isOn: state.isOn,

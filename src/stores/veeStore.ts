@@ -3,7 +3,7 @@ import { createWithEqualityFn as create } from 'zustand/traditional';
 import type { StoreApi } from 'zustand';
 import { shallow } from 'zustand/shallow';
 
-export const createStoreWithSelectors = <T extends object>(
+const createStoreWithSelectors = <T extends object>(
   store: UseBoundStoreWithEqualityFn<StoreApi<T>>,
 ): (<K extends keyof T>(keys: K[]) => Pick<T, K>) => {
   const useStore: <K extends keyof T>(keys: K[]) => Pick<T, K> = <
@@ -46,7 +46,7 @@ interface IAction {
 
 export type TStore = IState & Partial<IAction>;
 
-export const initState: TStore = {
+const initState: TStore = {
   count: 0,
   isOn: false,
   car: {
@@ -55,7 +55,7 @@ export const initState: TStore = {
   },
 };
 
-export const store = create<TStore>(
+export const useBoundVeeStore = create<TStore>(
   (set, get) => ({
     ...initState,
     setInc: () =>
@@ -76,4 +76,4 @@ export const store = create<TStore>(
   shallow,
 );
 
-export const useVeeStore = createStoreWithSelectors(store);
+export const useVeeStore = createStoreWithSelectors(useBoundVeeStore);
