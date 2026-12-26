@@ -71,7 +71,14 @@ const createStore = (
     getCount: () => {
       return get().count;
     },
-  }), { persist: 'cookie', name });
+  }), {
+    persist: 'cookie',
+    name,
+    // 쿠키는 매 요청에 실리므로 화면에 필요한 필드만 저장
+    partialize: (state) => ({ count: state.count, isOn: state.isOn }),
+  });
 
-export const { ContextProvider, context } = makeContextProvider(createStore);
+const { ContextProvider, context } = makeContextProvider(createStore);
+
+export { ContextProvider };
 export const useContextStore = makeContextStoreHook(context);

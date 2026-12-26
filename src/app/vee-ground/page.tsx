@@ -2,7 +2,7 @@ import Count from '@/views/vee-ground/Count';
 import OnOff from '@/views/vee-ground/OnOff';
 import Layout from '@/views/share/Layout';
 
-const VeeCount = () => {
+const VeeGround = () => {
   return (
     <Layout title='Vee Ground' direction='col'>
       <OnOff />
@@ -11,4 +11,4 @@ const VeeCount = () => {
   );
 };
 
-export default VeeCount;
+export default VeeGround;

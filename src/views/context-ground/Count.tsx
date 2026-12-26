@@ -3,7 +3,7 @@
 import Count from '@/components/Count';
 import { useContextStore } from '@/stores/contextStore';
 
-const VeeCount = () => {
+const ContextCount = () => {
   const { count, setInc, setDesc } = useContextStore((state) => ({
     count: state.count,
     setInc: state.setInc,
@@ -13,4 +13,4 @@ const VeeCount = () => {
   return <Count count={count} setInc={setInc} setDesc={setDesc} />;
 };
 
-export default VeeCount;
+export default ContextCount;

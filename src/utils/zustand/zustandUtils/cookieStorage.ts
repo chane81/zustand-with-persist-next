@@ -4,7 +4,10 @@ import type { StateStorage } from 'zustand/middleware';
 const MAX_AGE = 60 * 60 * 24 * 365;
 
 /** 쿠키 이름의 정규식 특수문자 이스케이프 */
-const escape = (name: string) => name.replace(/([.*+?^${}()|[\]\\])/g, '\\$1');
+const escapeRegExp = (name: string) => name.replace(/([.*+?^${}()|[\]\\])/g, '\\$1');
+
+/** HTTPS 에서만 Secure 속성 부여 (http://localhost 개발 환경에선 Secure 쿠키가 저장되지 않음) */
+const secureAttr = () => (location.protocol === 'https:' ? '; Secure' : '');
 
 /**
  * 쿠키 기반 zustand persist storage
@@ -17,7 +20,7 @@ export const cookieStorage: StateStorage = {
     if (typeof document === 'undefined') return null;
 
     const match = document.cookie.match(
-      new RegExp(`(?:^|; )${escape(name)}=([^;]*)`),
+      new RegExp(`(?:^|; )${escapeRegExp(name)}=([^;]*)`),
     );
 
     return match ? decodeURIComponent(match[1]) : null;
@@ -27,11 +30,11 @@ export const cookieStorage: StateStorage = {
 
     document.cookie = `${name}=${encodeURIComponent(
       value,
-    )}; path=/; max-age=${MAX_AGE}; SameSite=Lax`;
+    )}; path=/; max-age=${MAX_AGE}; SameSite=Lax${secureAttr()}`;
   },
   removeItem: (name) => {
     if (typeof document === 'undefined') return;
 
-    document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
+    document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax${secureAttr()}`;
   },
 };

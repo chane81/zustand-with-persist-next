@@ -1,7 +1,7 @@
 import Card from '@/views/context-ground/Card';
 import Layout from '@/views/share/Layout';
 
-const contextGround = () => {
+const ContextGround = () => {
   return (
     <Layout title='Context Ground' direction='row'>
       <Card
@@ -14,4 +14,4 @@ const contextGround = () => {
   );
 };
 
-export default contextGround;
+export default ContextGround;
