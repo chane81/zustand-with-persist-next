@@ -4,8 +4,8 @@ import type { FC } from 'react';
 interface IPropsCount {
   className?: string;
   count: number;
-  setInc?: () => void;
-  setDesc?: () => void;
+  setInc: () => void;
+  setDesc: () => void;
 }
 
 const Count: FC<IPropsCount> = ({ className, count, setInc, setDesc }) => {

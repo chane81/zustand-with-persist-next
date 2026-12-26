@@ -13,9 +13,9 @@ interface IAction {
   setSwitch: () => void;
 }
 
-export type TStore = IState & Partial<IAction>;
+export type TStore = IState & IAction;
 
-const initState: TStore = {
+const initState: IState = {
   count: 0,
   isOn: false,
 };
@@ -92,13 +92,13 @@ const createStore = makeStore<TStore>(
 //   selector: TSelector<TStore, U>,
 //   compare?: TCompare<U>,
 // ) => {
-//   const store = useStoreHook<TStore, U>(createStore, initState);
+//   const store = useStoreHook<TStore, U>(createStore);
 
 //   return store(selector, compare);
 // };
 
 /** store hook - selector 사용을 store 의 field 를 array로 받게 사용 */
-// export const useFooStore = createHookWithArray<TStore>(createStore, initState);
+// export const useFooStore = createHookWithArray<TStore>(createStore);
 
 /** store hook - selector 사용을 callback 함수 사용 */
-export const useFooStore = createHook<TStore>(createStore, initState);
+export const useFooStore = createHook<TStore>(createStore);
