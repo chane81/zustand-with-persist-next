@@ -78,5 +78,7 @@ const createStore = (
     partialize: (state) => ({ count: state.count, isOn: state.isOn }),
   });
 
-export const { ContextProvider, context } = makeContextProvider(createStore);
+const { ContextProvider, context } = makeContextProvider(createStore);
+
+export { ContextProvider };
 export const useContextStore = makeContextStoreHook(context);
