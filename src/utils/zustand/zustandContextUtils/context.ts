@@ -5,5 +5,5 @@ import type { TCreateStore } from '../types';
 export type TContext<TStore> = Context<TCreateStore<TStore> | null>;
 
 /** store context 생성 */
-export const createZustandContext = <TStore,>(): TContext<TStore> =>
+export const createZustandContext = <TStore>(): TContext<TStore> =>
   createContext<TCreateStore<TStore> | null>(null);
