@@ -6,11 +6,9 @@ import { selector } from '@/utils/zustand/zustandUtils';
 
 const BarCount = () => {
   /** createHook + arrayToSelector 버전 */
-  const { count, setDesc, setInc, carSpecInch } = useBarStore(
+  const { count, setDesc, setInc } = useBarStore(
     selector(['count', 'setDesc', 'setInc', 'getCount', 'car.spec.inch']),
   );
-
-  console.log('car.spec.inch', carSpecInch);
 
   return (
     <Count
