@@ -31,10 +31,11 @@ interface IAction {
 }
 
 /** store */
-export type TStore = IState & Partial<IAction>;
+export type TState = IState;
+export type TStore = IState & IAction;
 
 /** 초기화 값 */
-const defaultState: TStore = {
+const defaultState: IState = {
   count: 0,
   isOn: false,
   users: [],
@@ -46,7 +47,7 @@ const defaultState: TStore = {
 
 /** store */
 const createStore = (
-  initState?: Partial<TStore>,
+  initState?: Partial<IState>,
   name = 'contextStore',
 ) =>
   makeStore<TStore>((set, get) => ({
@@ -72,5 +73,5 @@ const createStore = (
     },
   }), { persist: 'cookie', name });
 
-export const { ContextProvider, context } = makeContextProvider<TStore>(createStore);
+export const { ContextProvider, context } = makeContextProvider(createStore);
 export const useContextStore = makeContextStoreHook(context);

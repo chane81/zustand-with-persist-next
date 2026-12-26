@@ -44,9 +44,9 @@ interface IAction {
   setSwitch: () => void;
 }
 
-export type TStore = IState & Partial<IAction>;
+export type TStore = IState & IAction;
 
-const initState: TStore = {
+const initState: IState = {
   count: 0,
   isOn: false,
   car: {

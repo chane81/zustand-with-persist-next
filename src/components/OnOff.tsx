@@ -4,7 +4,7 @@ import type { FC } from 'react';
 interface IPropsOnOff {
   className?: string;
   isOn: boolean;
-  setSwitch?: () => void;
+  setSwitch: () => void;
 }
 
 const OnOff: FC<IPropsOnOff> = ({ className, isOn, setSwitch }) => {

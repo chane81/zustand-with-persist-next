@@ -28,10 +28,10 @@ interface IAction {
 }
 
 /** store */
-export type TStore = IState & Partial<IAction>;
+export type TStore = IState & IAction;
 
 /** 초기화 값 */
-const initState: TStore = {
+const initState: IState = {
   count: 0,
   isOn: false,
   users: [],
@@ -93,10 +93,10 @@ const createStore = makeStore<TStore>(
 //   selector: TSelector<TStore, U>,
 //   compare?: TCompare<U>,
 // ) => {
-//   const store = useStoreHook<TStore, U>(createStore, initState);
+//   const store = useStoreHook<TStore, U>(createStore);
 
 //   return store(selector, compare);
 // };
 
 /** store hook - selector 사용을 callback 함수 사용 */
-export const useBarStore = createHook<TStore>(createStore, initState);
+export const useBarStore = createHook<TStore>(createStore);
