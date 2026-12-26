@@ -15,12 +15,12 @@ interface IAction {
 
 export type TStore = IState & Partial<IAction>;
 
-export const initState: TStore = {
+const initState: TStore = {
   count: 0,
   isOn: false,
 };
 
-// export const createStore = create(
+// const createStore = create(
 //   persist<TStore>(
 //     (set, get) => ({
 //       ...initState,
@@ -47,7 +47,7 @@ export const initState: TStore = {
 // );
 
 /** 위에서 create 와 persist 를 감싼 부분을 makeStore로 간결화 */
-export const createStore = makeStore<TStore>(
+const createStore = makeStore<TStore>(
   (set) => ({
     ...initState,
     setInc: () => {

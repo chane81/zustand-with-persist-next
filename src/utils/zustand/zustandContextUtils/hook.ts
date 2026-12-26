@@ -6,8 +6,8 @@ import type { TContext } from './context';
 
 /** context 기반 store hook 생성 */
 export const makeContextStoreHook =
-  <TStore,>(context: TContext<TStore>) =>
-  <U,>(selector: TSelector<TStore, U>): U => {
+  <TStore>(context: TContext<TStore>) =>
+  <U>(selector: TSelector<TStore, U>): U => {
     const store = useContext(context);
 
     if (!store) {

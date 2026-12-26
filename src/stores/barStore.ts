@@ -31,7 +31,7 @@ interface IAction {
 export type TStore = IState & Partial<IAction>;
 
 /** 초기화 값 */
-export const initState: TStore = {
+const initState: TStore = {
   count: 0,
   isOn: false,
   users: [],
@@ -45,7 +45,7 @@ export const initState: TStore = {
 };
 
 /** store */
-export const createStore = makeStore<TStore>(
+const createStore = makeStore<TStore>(
   (set, get) => ({
     ...initState,
     setInc: () => {
