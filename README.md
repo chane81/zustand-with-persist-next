@@ -24,7 +24,7 @@ Zustand 를 Next.js 에서 쓸 때 반복되는 보일러플레이트와 **persi
 flowchart LR
   subgraph makeStore["makeStore(store, options)"]
     direction LR
-    A[actionNames<br/><sub>name 있을 때 · 끌 수 있음</sub>] --> I[immer] --> P{persist?}
+    A[actionNames] --> I[immer] --> P{persist?}
     P -- "'cookie'" --> C[cookieStorage]
     P -- "'localStorage'" --> L[localStorage]
     P -- 없음 --> M[메모리]
