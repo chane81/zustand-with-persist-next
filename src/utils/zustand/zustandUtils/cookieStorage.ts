@@ -6,6 +6,12 @@ const MAX_AGE = 60 * 60 * 24 * 365;
 /** 쿠키 이름의 정규식 특수문자 이스케이프 */
 const escapeRegExp = (name: string) => name.replace(/([.*+?^${}()|[\]\\])/g, '\\$1');
 
+/**
+ * 쿠키 1개 크기 한도 (name + value, bytes)
+ * - 브라우저는 이 크기를 넘는 쿠키를 에러 없이 버린다 → 저장이 조용히 실패
+ */
+const MAX_COOKIE_BYTES = 4096;
+
 /** HTTPS 에서만 Secure 속성 부여 (http://localhost 개발 환경에선 Secure 쿠키가 저장되지 않음) */
 const secureAttr = () => (location.protocol === 'https:' ? '; Secure' : '');
 
@@ -28,9 +34,19 @@ export const cookieStorage: StateStorage = {
   setItem: (name, value) => {
     if (typeof document === 'undefined') return;
 
-    document.cookie = `${name}=${encodeURIComponent(
-      value,
-    )}; path=/; max-age=${MAX_AGE}; SameSite=Lax${secureAttr()}`;
+    const encoded = encodeURIComponent(value);
+
+    // encodeURIComponent 결과는 ASCII 라 length = bytes
+    if (
+      process.env.NODE_ENV === 'development' &&
+      name.length + encoded.length > MAX_COOKIE_BYTES
+    ) {
+      console.warn(
+        `[cookieStorage] '${name}' 쿠키가 ${MAX_COOKIE_BYTES} bytes 를 넘어 브라우저가 저장하지 않을 수 있습니다 (${name.length + encoded.length} bytes). partialize 로 저장 필드를 줄이세요.`,
+      );
+    }
+
+    document.cookie = `${name}=${encoded}; path=/; max-age=${MAX_AGE}; SameSite=Lax${secureAttr()}`;
   },
   removeItem: (name) => {
     if (typeof document === 'undefined') return;
