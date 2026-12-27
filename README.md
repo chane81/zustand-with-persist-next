@@ -3,7 +3,7 @@
 Zustand 를 Next.js 에서 쓸 때 반복되는 보일러플레이트와 **persist hydration 문제**를 해결하기 위한 실험 프로젝트.
 핵심은 [`src/utils/zustand`](./src/utils/zustand) 의 유틸이다.
 
-> zustand 5.0.14 · Next.js 16.3.8 · React 19.1 기준
+> zustand 5.1.1 · Next.js 16.5.3 · React 19.3 기준
 
 ## 해결하려는 문제
 
@@ -11,7 +11,7 @@ Zustand 를 Next.js 에서 쓸 때 반복되는 보일러플레이트와 **persi
 |---|---|
 | store 마다 `create` + `persist` + `devtools` + `immer` 를 반복해서 감쌈 | `makeStore` 한 줄로 통합 |
 | 컴포넌트마다 `shallow` 를 넘겨야 불필요한 리렌더링이 없음 | `createWithEqualityFn(..., shallow)` 로 기본값 지정 |
-| persist(localStorage) 값이 SSR 결과와 달라 **hydration mismatch** 발생 ([#938](https://github.com/pmndrs/zustand/issues/938)) | `createHook` 이 hydration 전에는 초기값 반환 |
+| persist(localStorage) 값이 SSR 결과와 달라 **hydration mismatch** 발생 ([#938](https://github.com/pmndrs/zustand/issues/938)) | `createHook` 이 hydration 전에는 `getInitialState()` 반환 |
 | 그래도 첫 화면에 초기값 → 저장값으로 **깜빡임** | 쿠키 persist + 서버에서 쿠키를 읽어 초기값 주입 |
 | `(s) => ({ a: s.a, b: s.b })` selector 반복 작성 | `selector(['a', 'b', 'car.spec.inch'])` |
 
@@ -23,11 +23,12 @@ Zustand 를 Next.js 에서 쓸 때 반복되는 보일러플레이트와 **persi
 flowchart LR
   subgraph makeStore["makeStore(store, options)"]
     direction LR
-    I[immer] --> D[devtools<br/><sub>dev 에서만</sub>] --> P{persist?}
+    I[immer] --> P{persist?}
     P -- "'cookie'" --> C[cookieStorage]
     P -- "'localStorage'" --> L[localStorage]
     P -- 없음 --> M[메모리]
-    C & L & M --> E["createWithEqualityFn<br/>(…, shallow)"]
+    C & L & M --> D[devtools<br/><sub>dev 에서만 · 가장 바깥</sub>]
+    D --> E["createWithEqualityFn<br/>(…, shallow)"]
   end
 
   E --> H1["createHook<br/><sub>전역 store + hydration 가드</sub>"]
@@ -56,17 +57,18 @@ src/utils/zustand
 // stores/fooStore.ts
 import { createHook, makeStore } from '@/utils/zustand/zustandUtils';
 
-export const initState = { count: 0, isOn: false };
+const initState: IState = { count: 0, isOn: false };
 
-export const createStore = makeStore<TStore>(
+// 파일 내부 전용. 외부엔 useFooStore 만 노출
+const createStore = makeStore<TStore>(
   (set) => ({
     ...initState,
     setInc: () => set((state) => { state.count += 1; }), // immer
   }),
-  { persist: 'localStorage', name: 'fooStore' }, // 생략 시 메모리 전용
+  { persist: 'localStorage', name: 'fooStore' }, // 생략 시 메모리 전용. persist 지정 시 name 필수(타입으로 강제)
 );
 
-export const useFooStore = createHook<TStore>(createStore, initState);
+export const useFooStore = createHook<TStore>(createStore);
 ```
 
 ```tsx
@@ -77,7 +79,7 @@ const { count, setInc, carSpecInch } = useFooStore(
 );
 ```
 
-`createHook` 은 [`useHydrated`](./src/hooks/useHydrated.ts) (`useSyncExternalStore` 기반)로 hydration 전에는 `initState` 를, 이후에는 실제 store 값을 반환한다. mismatch 에러는 없지만 **저장값으로 바뀌는 순간 깜빡임**은 남는다.
+`createHook` 은 [`useHydrated`](./src/hooks/useHydrated.ts) (`useSyncExternalStore` 기반)로 hydration 전에는 `getInitialState()` (persist 복원 전 초기 데이터 + 실제 action)를, 이후에는 실제 store 값을 반환한다. mismatch 에러는 없지만 **저장값으로 바뀌는 순간 깜빡임**은 남는다.
 
 ### 2. Provider 단위 store — 쿠키 persist + SSR 주입 (깜빡임 없음)
 
@@ -95,14 +97,16 @@ sequenceDiagram
 ```
 
 ```tsx
-// stores/contextStore.tsx ('use client')
-export const createStore = (initState?: Partial<TStore>, name = 'contextStore') =>
+// stores/contextStore.ts ('use client')
+const createStore = (initState?: Partial<IState>, name = 'contextStore') =>
   makeStore<TStore>((set) => ({ ...defaultState, ...initState, /* actions */ }), {
     persist: 'cookie',
     name,
+    partialize: (state) => ({ count: state.count, isOn: state.isOn }), // 쿠키엔 필요한 필드만
   });
 
-export const { ContextProvider, context } = makeContextProvider<TStore>(createStore);
+const { ContextProvider, context } = makeContextProvider(createStore); // initState 타입은 Partial<IState> 로 추론
+export { ContextProvider };
 export const useContextStore = makeContextStoreHook(context); // useShallow 적용
 ```
 
@@ -110,7 +114,7 @@ export const useContextStore = makeContextStoreHook(context); // useShallow 적�
 // Server Component
 import { readCookieState } from '@/utils/zustand/zustandUtils/readCookieState'; // 서버 전용, barrel 미포함
 
-const cookieState = await readCookieState<TStore>(name);
+const cookieState = await readCookieState<TState>(name);
 
 <ContextProvider name={name} initState={{ ...initState, ...cookieState }}>
   <Count />
@@ -125,7 +129,7 @@ const cookieState = await readCookieState<TStore>(name);
 |---|---|---|
 | 서버에서 읽기 | ❌ | ✅ (`readCookieState`) |
 | 첫 렌더 깜빡임 | 있음 | 없음 |
-| 용량 / 오버헤드 | 크게 저장 가능, 요청에 안 실림 | 약 4KB, **매 요청에 실림** |
+| 용량 / 오버헤드 | 크게 저장 가능, 요청에 안 실림 | 약 4KB (넘으면 dev 에서 경고), **매 요청에 실림** |
 | 적합한 상태 | 큰 데이터, 클라 전용 화면 | 테마·토글 같은 작은 UI 상태 |
 
 ## 실험 페이지
