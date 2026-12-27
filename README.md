@@ -10,6 +10,7 @@ Zustand 를 Next.js 에서 쓸 때 반복되는 보일러플레이트와 **persi
 | 문제 | 해결 |
 |---|---|
 | store 마다 `create` + `persist` + `devtools` + `immer` 를 반복해서 감쌈 | `makeStore` 한 줄로 통합 |
+| Redux DevTools 에 액션이 전부 `anonymous` 로 찍힘 | `actionNames` 미들웨어가 `fooStore/setInc` 처럼 자동 부여 |
 | 컴포넌트마다 `shallow` 를 넘겨야 불필요한 리렌더링이 없음 | `createWithEqualityFn(..., shallow)` 로 기본값 지정 |
 | persist(localStorage) 값이 SSR 결과와 달라 **hydration mismatch** 발생 ([#938](https://github.com/pmndrs/zustand/issues/938)) | `createHook` 이 hydration 전에는 `getInitialState()` 반환 |
 | 그래도 첫 화면에 초기값 → 저장값으로 **깜빡임** | 쿠키 persist + 서버에서 쿠키를 읽어 초기값 주입 |
@@ -23,7 +24,7 @@ Zustand 를 Next.js 에서 쓸 때 반복되는 보일러플레이트와 **persi
 flowchart LR
   subgraph makeStore["makeStore(store, options)"]
     direction LR
-    I[immer] --> P{persist?}
+    A[actionNames] --> I[immer] --> P{persist?}
     P -- "'cookie'" --> C[cookieStorage]
     P -- "'localStorage'" --> L[localStorage]
     P -- 없음 --> M[메모리]
@@ -40,6 +41,8 @@ src/utils/zustand
 ├── types.ts                  # TSelector, TCompare, TCreateStore
 ├── zustandUtils              # 전역 store
 │   ├── makeStore.ts          # store 생성 통합 진입점
+│   ├── middleware/
+│   │   └── actionNames.ts    # devtools 액션 이름 자동 부여 (fooStore/setInc)
 │   ├── hooks.ts              # createHook (hydration 가드)
 │   ├── selector.ts           # 배열/dot 경로 selector
 │   ├── cookieStorage.ts      # 쿠키 기반 StateStorage

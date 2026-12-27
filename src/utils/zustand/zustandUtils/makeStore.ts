@@ -6,6 +6,7 @@ import { shallow } from 'zustand/shallow';
 import { createWithEqualityFn as create } from 'zustand/traditional';
 
 import { cookieStorage } from './cookieStorage';
+import { actionNames } from './middleware/actionNames';
 
 type WithImmer = ['zustand/immer', never];
 type TMakeStore<T> = StateCreator<T, [WithImmer], []>;
@@ -49,9 +50,10 @@ const storages: Record<TPersistType, () => StateStorage> = {
 
 /**
  * store 생성 통합 진입점
- * - 미들웨어 순서: devtools(persist(immer(store)))
- *   devtools 를 가장 바깥에 둬야 persist 의 storage 복원(hydrate)까지 devtools 에 기록된다
- *   (안쪽에 두면 persist 가 devtools 를 거치지 않은 set 으로 복원해 로그에서 빠짐)
+ * - 미들웨어 순서: devtools(persist(immer(actionNames(store))))
+ *   devtools 를 가장 바깥에 둬야 devtools 첫 상태(@@INIT)가 persist 복원값으로 맞춰진다
+ *   (안쪽에 두면 복원 전 초기값으로 시작해 실제 화면과 달라짐)
+ *   actionNames 는 사용자 store 의 action 을 감싸야 하므로 가장 안쪽
  *
  * ex) makeStore(creator)                                         // 메모리 전용
  *     makeStore(creator, { persist: 'cookie', name: 'ctx' })        // 쿠키 persist
@@ -66,15 +68,19 @@ export const makeStore = <T>(
     enabled: process.env.NODE_ENV === 'development',
   };
 
+  // 액션 이름 자동 부여 (devtools 표시용). 이 한 줄을 지우면 미들웨어가 빠진다
+  // StateCreator 의 미들웨어 표시($$storeMutators)는 추론되지 않아 immer 를 명시
+  const creator = actionNames<T, [WithImmer]>(store, options.name);
+
   if (!options.persist) {
-    return create<T>()(devtools(immer(store), devtoolsOptions), shallow);
+    return create<T>()(devtools(immer(creator), devtoolsOptions), shallow);
   }
 
   const { persist: persistType, name, partialize } = options;
 
   return create<T>()(
     devtools(
-      persist(immer(store), {
+      persist(immer(creator), {
         name,
         storage: createJSONStorage(storages[persistType]),
         // undefined 를 그대로 넘기면 persist 기본값((state) => state)을 덮어써서 저장 시 에러 → 있을 때만 전달
